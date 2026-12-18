@@ -30,6 +30,7 @@ make run      # http://localhost:8080, reference at /docs
 
 - [Create your project](create-your-project.md): every option of the init tool and what it removes.
 - [Quickstart](quickstart.md): run the API and call it, from login to an optimistic update.
+- [Two projects compared](two-projects.md): a local and a team project from the same version, side by side.
 - [Architecture](../architecture/index.md): how the code is organised and why.
 - [Add a resource](../guides/add-a-resource.md): generate your first resource.
 

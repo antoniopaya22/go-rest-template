@@ -98,6 +98,7 @@ nav:
       - Overview: getting-started/index.md
       - Create your project: getting-started/create-your-project.md
       - Quickstart: getting-started/quickstart.md
+      - Two projects compared: getting-started/two-projects.md
   - Architecture:
       - Overview: architecture/index.md
       - Request lifecycle: architecture/request-lifecycle.md
