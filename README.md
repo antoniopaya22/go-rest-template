@@ -22,8 +22,8 @@
 A working service, not a skeleton: authentication, users and an example
 resource on PostgreSQL or SQLite, described by an OpenAPI 3.1 contract that is
 enforced at runtime. An init tool renames it and removes the parts you do not
-want, and CI checks that every combination of options still builds and passes
-its tests.
+want. CI generates nine project variants with it and checks that each one
+builds and passes its tests ([the list](scripts/test-init.sh)).
 
 ## Start a project
 
