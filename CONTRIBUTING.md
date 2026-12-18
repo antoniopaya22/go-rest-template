@@ -101,8 +101,9 @@ layout, or add an optional module, update the init tool as well and run:
 make test-init
 ```
 
-It generates projects for several combinations of options and builds and tests
-each one.
+It generates nine projects, each with a different set of options (the list is
+at the top of `scripts/test-init.sh`), and builds and tests each one. If you
+add an option, add a case for it there.
 
 ## Commit messages
 
