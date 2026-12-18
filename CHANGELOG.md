@@ -4,6 +4,20 @@ All notable changes to this project are documented in this file. From 3.0.0
 onwards it is maintained by [release-please](https://github.com/googleapis/release-please)
 from [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [3.0.2](https://github.com/antoniopaya22/go-rest-template/compare/v3.0.1...v3.0.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **deps:** bump golang.org/x/net to v0.64.0 for GO-2026-7051 ([#29](https://github.com/antoniopaya22/go-rest-template/issues/29)) ([5d5493f](https://github.com/antoniopaya22/go-rest-template/commit/5d5493f7fcf0bd3fbfb409421b828c10e24c66c7))
+
+
+### Documentation
+
+* add pkg.go.dev badge and pin the coverage badge to main ([#18](https://github.com/antoniopaya22/go-rest-template/issues/18)) ([4fb0722](https://github.com/antoniopaya22/go-rest-template/commit/4fb07225dd71f446728fa6c51529963eb834a3b8))
+* compare a local and a team project generated from v3.0.1 ([#28](https://github.com/antoniopaya22/go-rest-template/issues/28)) ([d950e0f](https://github.com/antoniopaya22/go-rest-template/commit/d950e0f86c527586a062956b065c9820122e6c40))
+* state the CI scope as the nine generated variants ([#27](https://github.com/antoniopaya22/go-rest-template/issues/27)) ([5b58c9d](https://github.com/antoniopaya22/go-rest-template/commit/5b58c9da6a5724892bcbf3f5dc9f350c893dc69b))
+
 ## [3.0.1](https://github.com/antoniopaya22/go-rest-template/compare/v3.0.0...v3.0.1) (2026-11-23)
 
 
