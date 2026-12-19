@@ -3,7 +3,8 @@
 What does the init tool leave behind? This page generates two projects from the same
 release, one for a single developer and one for a team, and records what each one keeps,
 what it deletes and whether it passes `make check`. Every number below comes from the
-commands on this page, run the same way on both projects.
+commands on this page, run the same way on both projects. A third example shows what
+the PostgreSQL project looks like with its optional deployment tools removed.
 
 | | Local project | Team project |
 |---|---|---|
@@ -91,6 +92,43 @@ Direct dependencies only the team project needs: `github.com/jackc/pgx/v5`,
 `github.com/prometheus/client_golang` and four OpenTelemetry modules
 (`otel`, `otel/sdk`, `otlptracehttp`, `otelhttp`). The local project needs
 `modernc.org/sqlite` instead.
+
+## PostgreSQL with your own deployment tooling
+
+This variant keeps PostgreSQL and the example resource, but leaves out the Helm
+chart, observability stack and dev container. Start from a fresh copy of
+`v3.0.2`; the first two examples above were measured on `v3.0.1`.
+
+```sh
+git clone --branch v3.0.2 --depth 1 https://github.com/antoniopaya22/go-rest-template orders
+cd orders
+go run ./tools/init -yes -module example.com/acme/orders -db postgres \
+  -helm=false -observability=false -devcontainer=false
+```
+
+```text
+orders is ready.
+
+  module   example.com/acme/orders
+  kept     example resource, metrics, postgres, rate limiting, tracing
+  removed  dev container, helm chart, observability stack, sqlite
+
+Deleted 20 files and directories (template machinery and the options turned off).
+```
+
+`deployments/compose.yaml` stays, with the API and PostgreSQL services and
+`orders` as the default project and database name. The Prometheus, Grafana and
+Tempo services are removed. Metrics and tracing support remain in the API;
+tracing is off by default. If you enable tracing, supply your own collector
+endpoint because the generated stack no longer runs Tempo.
+
+`make compose-up` and `make compose-down` still manage the two-service stack.
+`make obs-up` is removed, along with the Helm chart and dev container.
+`make resource` is still available because the example was kept.
+
+`make check` passed with `TEST_POSTGRES_DSN` pointing to PostgreSQL 17.7.
+To repeat the check, start PostgreSQL and export the variable as shown in the
+[testing guide](../guides/testing.md#databases).
 
 ## Add a resource to the team project
 
