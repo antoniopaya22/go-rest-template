@@ -140,6 +140,13 @@ Releases are automated. Merging to `main` updates a release pull request that
 collects the changelog; merging that pull request tags the version, publishes
 the binaries and pushes the signed container image to GHCR.
 
+Pull requests opened with the default `GITHUB_TOKEN` do not start workflows, so
+the release pull request would never get the checks that `main` requires. The
+release workflow therefore uses the `RELEASE_PLEASE_TOKEN` secret when it
+exists: a fine-grained token limited to this repository, with read and write
+access to contents and pull requests. Without it the workflow still runs, and
+the release pull request needs its checks started by hand (close and reopen it).
+
 ## License
 
 By contributing you agree that your contributions are licensed under the

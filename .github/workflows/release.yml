@@ -31,6 +31,9 @@ jobs:
         id: release
         uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
         with:
+          # A token other than GITHUB_TOKEN makes the release pull request run CI,
+          # which the required checks on main need. Falls back when the secret is absent.
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
