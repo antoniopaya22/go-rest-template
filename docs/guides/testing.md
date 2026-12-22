@@ -178,6 +178,6 @@ The `ci` workflow runs, on every push and pull request:
 | `lint` | `go mod tidy` and `make generate` leave no diff, `go vet`, golangci-lint |
 | `test` | `make cover` on the stable and the previous Go release, with PostgreSQL |
 | `vuln` | `govulncheck` |
-| `init` | `make test-init`: generates and tests nine projects |
+| `init` | `make test-init`, with PostgreSQL: generates and tests nine projects, and fails if a test is skipped |
 | `image` | Builds the container image and waits for `/health/ready` |
 | `meta` | Lints the workflows, the Dockerfile and the Helm chart |

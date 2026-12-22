@@ -182,7 +182,9 @@ default because it is slow.
 !!! note "PostgreSQL-only projects"
 
     Without SQLite the end-to-end tests need a database. They are skipped unless
-    `TEST_POSTGRES_DSN` is set. See [Testing](../guides/testing.md).
+    `TEST_POSTGRES_DSN` is set. See [Testing](../guides/testing.md). `make test-init`
+    prints how many tests were skipped, and fails on any skip when the variable is set,
+    as it is in CI.
 
 ## After the init tool
 
