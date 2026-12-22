@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file. From 3.0.0
 onwards it is maintained by [release-please](https://github.com/googleapis/release-please)
 from [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [3.0.3](https://github.com/antoniopaya22/go-rest-template/compare/v3.0.2...v3.0.3) (2026-12-22)
+
+
+### Documentation
+
+* document PostgreSQL without bundled deployment tools ([#31](https://github.com/antoniopaya22/go-rest-template/issues/31)) ([00aa06d](https://github.com/antoniopaya22/go-rest-template/commit/00aa06d47361ea612fd49d0a4e731a255354a009))
+
 ## [3.0.2](https://github.com/antoniopaya22/go-rest-template/compare/v3.0.1...v3.0.2) (2026-12-18)
 
 
