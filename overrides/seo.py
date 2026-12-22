@@ -123,10 +123,10 @@ def on_post_page(output, page, config):
         "og:image": base + IMAGE,
         "twitter:card": "summary_large_image",
     }
-    head = "".join(
-        f'<meta {"name" if key.startswith("twitter") else "property"}="{key}" content="{html.escape(value)}">\n'
-        for key, value in tags.items()
-    )
+    head = ""
+    for key, value in tags.items():
+        attribute = "name" if key.startswith("twitter") else "property"
+        head += f'<meta {attribute}="{key}" content="{html.escape(value)}">\n'
     if home:
         code = {
             "@context": "https://schema.org",
