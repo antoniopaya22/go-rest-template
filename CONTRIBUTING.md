@@ -103,7 +103,8 @@ make test-init
 
 It generates nine projects, each with a different set of options (the list is
 at the top of `scripts/test-init.sh`), and builds and tests each one. If you
-add an option, add a case for it there.
+add an option, add a case for it there. Set `TEST_POSTGRES_DSN` to run the
+end-to-end tests of the PostgreSQL-only project too; without it they are skipped.
 
 ## Commit messages
 

@@ -1,11 +1,33 @@
 #!/usr/bin/env sh
 # Generates projects from the template with different options and checks that
 # each one builds, is formatted and passes its tests. Run it with `make test-init`.
+#
+# A project without SQLite skips its end-to-end tests when TEST_POSTGRES_DSN is
+# not set. The script prints how many tests were skipped, and fails on any skip
+# when the variable is set, as it is in CI.
 set -eu
 
 root=$(pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+
+# run_tests <packages>: tests the project in the current directory.
+run_tests() {
+	go test -v "$1" > test.log 2>&1 || {
+		cat test.log
+		exit 1
+	}
+
+	skipped=$(grep -c -e '--- SKIP' test.log || true)
+	[ "$skipped" -eq 0 ] && return 0
+
+	if [ -n "${TEST_POSTGRES_DSN:-}" ]; then
+		grep -e '--- SKIP' test.log >&2
+		echo "$skipped tests were skipped with TEST_POSTGRES_DSN set" >&2
+		exit 1
+	fi
+	echo "    $skipped tests skipped in $1; set TEST_POSTGRES_DSN to run them"
+}
 
 # name | flags passed to the init tool
 cases='
@@ -57,19 +79,13 @@ echo "$cases" | while IFS='|' read -r name flags; do
 	if [ "${INIT_LINT:-0}" = 1 ]; then
 		make -s lint
 	fi
-	go test ./... > test.log 2>&1 || {
-		cat test.log
-		exit 1
-	}
+	run_tests ./...
 
 	# A generated project keeps the resource generator when it keeps the example.
 	if [ -d tools/scaffold ]; then
 		go run ./tools/scaffold -name project > /dev/null
 		go build ./...
-		go test ./internal/... > test.log 2>&1 || {
-			cat test.log
-			exit 1
-		}
+		run_tests ./internal/...
 	fi
 
 	cd "$root"
