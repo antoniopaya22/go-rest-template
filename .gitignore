@@ -11,3 +11,6 @@ tmp/
 # Documentation site
 site/
 .cache/
+
+# Python bytecode of the documentation hooks
+__pycache__/
