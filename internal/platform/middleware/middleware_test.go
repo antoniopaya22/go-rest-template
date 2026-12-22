@@ -3,9 +3,11 @@ package middleware
 import (
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/go-chi/chi/v5"
 	chimiddleware "github.com/go-chi/chi/v5/middleware"
 )
 
@@ -87,5 +89,51 @@ func TestSecurityHeaders(t *testing.T) {
 	handler.ServeHTTP(secure, forwarded)
 	if secure.Header().Get("Strict-Transport-Security") == "" {
 		t.Error("HSTS must be sent when the request arrived over HTTPS")
+	}
+}
+
+func TestMethodNotAllowedListsMethods(t *testing.T) {
+	t.Parallel()
+
+	ok := func(http.ResponseWriter, *http.Request) {}
+	router := chi.NewRouter()
+	router.MethodNotAllowed(MethodNotAllowed)
+	router.Get("/", ok)
+	router.Route("/v1", func(r chi.Router) {
+		r.Route("/things", func(r chi.Router) {
+			r.Get("/", ok)
+			r.Post("/", ok)
+			r.Delete("/{id}", ok)
+			r.Put("/files/*", ok)
+		})
+	})
+
+	tests := []struct {
+		method, path string
+		want         []string
+	}{
+		{http.MethodPost, "/", []string{"GET"}},
+		{http.MethodPut, "/v1/things", []string{"GET, POST"}},
+		{http.MethodPut, "/v1/things/", []string{"GET, POST"}},
+		{http.MethodGet, "/v1/things/1", []string{"DELETE"}},
+		{http.MethodGet, "/v1/things/a%2Fb", []string{"DELETE"}},
+		{http.MethodGet, "/v1/things/files/a/b", []string{"PUT"}},
+		{"FOO", "/v1/things", []string{"GET, POST"}},
+		{"FOO", "/missing", nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.method+" "+tt.path, func(t *testing.T) {
+			t.Parallel()
+
+			recorder := httptest.NewRecorder()
+			router.ServeHTTP(recorder, httptest.NewRequest(tt.method, tt.path, nil))
+
+			if recorder.Code != http.StatusMethodNotAllowed {
+				t.Fatalf("status = %d, want 405", recorder.Code)
+			}
+			if got := recorder.Header().Values("Allow"); !slices.Equal(got, tt.want) {
+				t.Errorf("Allow = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }

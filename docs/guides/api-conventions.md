@@ -136,6 +136,7 @@ Timestamps are RFC 3339 with microsecond precision. Identifiers are positive
 | `If-Match` | request | The `ETag` a write is based on. |
 | `X-Request-ID` | both | Sent back on every response; reused when the client sends a valid one. |
 | `ETag` | response | The version of the returned resource. |
+| `Allow` | response | The methods a path supports, sent with a 405. |
 | `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` | response | The rate limit state, when rate limiting is enabled. |
 
 CORS allows the `Accept`, `Authorization`, `Content-Type`, `If-Match` and `X-Request-ID`
