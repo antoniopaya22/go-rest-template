@@ -171,6 +171,51 @@ func TestRequestValidation(t *testing.T) {
 	}
 }
 
+// PostgreSQL text cannot hold the NUL character, so it is rejected there as
+// invalid input. SQLite stores it.
+func TestTextWithNULCharacter(t *testing.T) {
+	t.Parallel()
+
+	apptest.Each(t, func(t *testing.T, env *apptest.Env) {
+		admin := env.AdminToken()
+
+		tests := []struct {
+			name             string
+			sqlite, postgres int
+			request          apptest.Request
+		}{
+			{"stored", http.StatusCreated, http.StatusBadRequest, apptest.Request{
+				Method: http.MethodPost, Path: "/api/v1/users", Token: admin,
+				Body: `{"username": "ada", "first_name": "a\u0000b", "last_name": "c", "password": "some-password-123"}`,
+			}},
+			{"updated", http.StatusOK, http.StatusBadRequest, apptest.Request{
+				Method: http.MethodPatch, Path: "/api/v1/users/1", Token: admin,
+				Body: `{"first_name": "a\u0000b"}`,
+			}},
+			{"looked up", http.StatusUnauthorized, http.StatusBadRequest, apptest.Request{
+				Method: http.MethodPost, Path: "/api/v1/auth/login",
+				Body: `{"username": "a\u0000b", "password": "some-password-123"}`,
+			}},
+			{"searched", http.StatusOK, http.StatusBadRequest, apptest.Request{
+				Method: http.MethodGet, Path: "/api/v1/users?username=a%00b", Token: admin,
+			}},
+		}
+		postgres := strings.HasSuffix(t.Name(), "/postgres")
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				want := tt.sqlite
+				if postgres {
+					want = tt.postgres
+				}
+				response := env.Do(want, tt.request)
+				if postgres && response.Code(t) != "invalid_argument" {
+					t.Errorf("code = %q, want invalid_argument", response.Code(t))
+				}
+			})
+		}
+	})
+}
+
 // init:ratelimit:begin
 func TestLoginIsRateLimited(t *testing.T) {
 	t.Parallel()

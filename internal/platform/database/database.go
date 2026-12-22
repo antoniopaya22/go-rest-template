@@ -26,9 +26,11 @@ type driver struct {
 	open func(ctx context.Context, cfg config.Database) (*sql.DB, error)
 	// numbered reports whether placeholders are written $1, $2... instead of ?.
 	numbered bool
-	// uniqueViolation and foreignKeyViolation classify driver errors.
+	// uniqueViolation, foreignKeyViolation and invalidText classify driver
+	// errors. The last one is text with a character the database cannot hold.
 	uniqueViolation     func(error) bool
 	foreignKeyViolation func(error) bool
+	invalidText         func(error) bool
 	// migrator builds the goose provider for this backend.
 	migrator func(db *sql.DB) (*goose.Provider, error)
 }
@@ -174,8 +176,9 @@ func (db *DB) Rebind(query string) string {
 }
 
 // Translate maps driver errors to application errors: a missing row becomes
-// not_found, a unique violation becomes conflict and a foreign key violation
-// becomes invalid_argument. Other errors are returned unchanged.
+// not_found, a unique violation becomes conflict, and a foreign key violation
+// or text the database does not accept becomes invalid_argument. Other errors
+// are returned unchanged.
 func (db *DB) Translate(err error, resource string) error {
 	switch {
 	case err == nil:
@@ -186,6 +189,8 @@ func (db *DB) Translate(err error, resource string) error {
 		return errs.Wrap(errs.CodeConflict, resource+" already exists", err)
 	case db.driver.foreignKeyViolation(err):
 		return errs.Wrap(errs.CodeInvalidArgument, resource+" references a record that does not exist", err)
+	case db.driver.invalidText(err):
+		return errs.Wrap(errs.CodeInvalidArgument, "text contains a character that is not allowed", err)
 	default:
 		return err
 	}
