@@ -105,6 +105,7 @@ answers with a plain `internal` problem.
 | Repository, no row | An unknown identifier | 404 `not_found` |
 | Repository, unique violation | A duplicate username | 409 `conflict` |
 | Repository, foreign key violation | A task for a user that does not exist | 400 `invalid_argument` |
+| Repository, text the database does not accept | A title with a NUL character, on PostgreSQL | 400 `invalid_argument` |
 | Repository, version mismatch | Two updates at the same time | 409 `conflict` |
 | `httpx.CheckIfMatch` | A stale `If-Match` | 412 `precondition_failed` |
 

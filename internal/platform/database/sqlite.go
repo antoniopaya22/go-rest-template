@@ -21,6 +21,7 @@ func init() {
 		open:                openSQLite,
 		uniqueViolation:     func(err error) bool { return sqliteCode(err) == sqlite3.SQLITE_CONSTRAINT_UNIQUE },
 		foreignKeyViolation: func(err error) bool { return sqliteCode(err) == sqlite3.SQLITE_CONSTRAINT_FOREIGNKEY },
+		invalidText:         func(error) bool { return false }, // SQLite stores any text.
 		migrator: func(db *sql.DB) (*goose.Provider, error) {
 			return newProvider(goose.DialectSQLite3, db, config.DriverSQLite)
 		},

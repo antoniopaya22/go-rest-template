@@ -22,6 +22,7 @@ func init() {
 		numbered:            true,
 		uniqueViolation:     func(err error) bool { return postgresCode(err) == "23505" },
 		foreignKeyViolation: func(err error) bool { return postgresCode(err) == "23503" },
+		invalidText:         func(err error) bool { return postgresCode(err) == "22021" },
 		migrator:            // ...
 	})
 }
@@ -88,6 +89,7 @@ When you need something specific to one database, branch on `db.Driver()`.
 | `sql.ErrNoRows` | `not_found`: "task not found" |
 | Unique violation | `conflict`: "task already exists" |
 | Foreign key violation | `invalid_argument`: "task references a record that does not exist" |
+| Text with a NUL character or invalid UTF-8, on PostgreSQL | `invalid_argument`: "text contains a character that is not allowed" |
 | Anything else | Returned unchanged, which the HTTP layer reports as `internal` |
 
 `Query` and `Exec` apply the same translation with the generic name `record`. A service can
