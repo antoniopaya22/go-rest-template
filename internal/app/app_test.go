@@ -38,7 +38,17 @@ func TestOperationalEndpoints(t *testing.T) {
 			t.Errorf("X-Content-Type-Options = %q, want nosniff", got)
 		}
 
-		env.Do(http.StatusMethodNotAllowed, apptest.Request{Method: http.MethodPut, Path: "/health/live"})
+		for _, tt := range []struct{ method, path, allow string }{
+			{http.MethodPut, "/health/live", "GET"},
+			{http.MethodGet, "/api/v1/auth/login", "POST"},
+			{http.MethodPut, "/api/v1/users", "GET, POST"},
+			{http.MethodPost, "/api/v1/users/1", "GET, PATCH, DELETE"},
+		} {
+			response := env.Do(http.StatusMethodNotAllowed, apptest.Request{Method: tt.method, Path: tt.path})
+			if got := response.Header.Get("Allow"); got != tt.allow {
+				t.Errorf("%s %s: Allow = %q, want %q", tt.method, tt.path, got, tt.allow)
+			}
+		}
 	})
 }
 

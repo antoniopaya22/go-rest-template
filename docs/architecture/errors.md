@@ -46,8 +46,9 @@ errs.Wrap(errs.CodeUnavailable, "database not ready", err)
 | `internal` | 500 | Anything else. |
 
 Two responses are produced by the router rather than by an application error: 405 for a
-known path with the wrong method (code `invalid_argument`) and 504 when the request
-deadline expires, which chi's timeout middleware writes without a body.
+known path with the wrong method (code `invalid_argument`, with the supported methods in
+the `Allow` header) and 504 when the request deadline expires, which chi's timeout
+middleware writes without a body.
 
 ## The problem response
 

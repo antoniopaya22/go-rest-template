@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -106,8 +107,12 @@ func NotFound(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteError(w, r, errs.NotFound("resource not found"))
 }
 
-// MethodNotAllowed writes a 405 problem response.
+// MethodNotAllowed writes a 405 problem response. The Allow header lists the
+// methods the path does support.
 func MethodNotAllowed(w http.ResponseWriter, r *http.Request) {
+	if allowed := allowedMethods(r); len(allowed) > 0 {
+		w.Header().Set("Allow", strings.Join(allowed, ", "))
+	}
 	httpx.WriteProblem(w, httpx.Problem{
 		Type:      "about:blank",
 		Title:     http.StatusText(http.StatusMethodNotAllowed),
@@ -116,4 +121,39 @@ func MethodNotAllowed(w http.ResponseWriter, r *http.Request) {
 		Detail:    "method not allowed for this resource",
 		RequestID: chimiddleware.GetReqID(r.Context()),
 	})
+}
+
+// allowedMethods returns the methods that have a route for the request path.
+// chi only passes them to its own 405 handler, not to a custom one.
+func allowedMethods(r *http.Request) []string {
+	routeContext := chi.RouteContext(r.Context())
+	if routeContext == nil || routeContext.Routes == nil {
+		return nil
+	}
+	routes := routeContext.Routes
+
+	// Find also matches the prefix of a subrouter, for every method, so keep
+	// only what is registered as a route.
+	registered := map[string]bool{}
+	_ = chi.Walk(routes, func(method string, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
+		registered[method+" "+strings.TrimSuffix(route, "/")] = true
+		return nil
+	})
+
+	path := r.URL.RawPath
+	if path == "" {
+		path = r.URL.Path
+	}
+
+	var allowed []string
+	for _, method := range []string{
+		http.MethodGet, http.MethodHead, http.MethodPost, http.MethodPut,
+		http.MethodPatch, http.MethodDelete, http.MethodOptions,
+	} {
+		pattern := routes.Find(chi.NewRouteContext(), method, path)
+		if pattern != "" && registered[method+" "+strings.TrimSuffix(pattern, "/")] {
+			allowed = append(allowed, method)
+		}
+	}
+	return allowed
 }
