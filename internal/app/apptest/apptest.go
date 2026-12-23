@@ -10,9 +10,9 @@ package apptest
 import (
 	"bytes"
 	"context"
+	"crypto/rand"  // init:postgres
 	"database/sql" // init:postgres
 	"encoding/json"
-	"fmt" // init:postgres
 	"io"
 	"log/slog"
 	"maps"
@@ -159,7 +159,8 @@ func postgresSchema(t *testing.T, dsn string) string {
 		t.Fatalf("open postgres: %v", err)
 	}
 
-	schema := fmt.Sprintf("test_%d", time.Now().UnixNano())
+	// Random, not taken from the clock: parallel tests can read the same time.
+	schema := "test_" + strings.ToLower(rand.Text())
 	if _, err := db.ExecContext(context.Background(), "CREATE SCHEMA "+schema); err != nil {
 		t.Fatalf("create schema: %v", err)
 	}
