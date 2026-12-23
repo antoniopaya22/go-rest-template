@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file. From 3.0.0
 onwards it is maintained by [release-please](https://github.com/googleapis/release-please)
 from [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [3.0.4](https://github.com/antoniopaya22/go-rest-template/compare/v3.0.3...v3.0.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **database:** answer 400 when PostgreSQL cannot store a text ([#38](https://github.com/antoniopaya22/go-rest-template/issues/38)) ([781d05d](https://github.com/antoniopaya22/go-rest-template/commit/781d05d279e7db5c89d79ae025354db012ab8b80))
+* **middleware:** send the Allow header with a 405 ([#39](https://github.com/antoniopaya22/go-rest-template/issues/39)) ([5a55a01](https://github.com/antoniopaya22/go-rest-template/commit/5a55a01c421e9c833a2057e6fd4a07f54a9d1304))
+
 ## [3.0.3](https://github.com/antoniopaya22/go-rest-template/compare/v3.0.2...v3.0.3) (2026-12-22)
 
 
