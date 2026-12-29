@@ -60,6 +60,11 @@ sequenceDiagram
 Presenting a token that was already used means two parties hold it. The server cannot tell
 which one is legitimate, so it revokes the family and the user has to log in again. The
 lookup, the revocation and the creation of the new token run in one database transaction.
+Parallel requests with the same token count as reuse too, so a client must not send the same
+refresh twice at once.
+
+Changes to a family run one at a time, under a [lock](database.md#transactions). A revocation
+that arrives during a refresh waits for it and includes the token it creates.
 
 `/auth/logout` revokes the family of the token it is given. It answers 204 for unknown
 tokens too, so it does not reveal whether a token exists. Access tokens already issued stay

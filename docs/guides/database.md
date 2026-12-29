@@ -101,11 +101,7 @@ replace the message when it knows more, as the users service does for a duplicat
 
 ```go
 err := s.db.InTx(ctx, func(ctx context.Context) error {
-	stored, err := s.tokens.findByHash(ctx, hash)
-	if err != nil {
-		return err
-	}
-	if err := s.tokens.revoke(ctx, stored.ID, now); err != nil {
+	if err := s.tokens.revokeFamily(ctx, familyID, now); err != nil {
 		return err
 	}
 	return s.tokens.create(ctx, /* ... */)
@@ -121,6 +117,10 @@ methods and do not know whether they run inside one.
 - Use the context you were given. A query made with the outer context runs outside the
   transaction, and with SQLite's single connection it would wait for a connection the
   transaction is holding.
+- On PostgreSQL, transactions run in parallel and do not see each other's uncommitted rows.
+  When a row lock is not enough because the rows may not exist yet, call `Lock(ctx, key)`
+  first: it waits for any other transaction holding the same key. SQLite runs one transaction
+  at a time, so there it does nothing.
 
 ## Optimistic concurrency
 

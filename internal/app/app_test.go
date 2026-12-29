@@ -1,11 +1,13 @@
 package app_test
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"sort"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -139,6 +141,90 @@ func TestAuthenticationFlow(t *testing.T) {
 			})
 		}
 		refresh(session.RefreshToken, http.StatusUnauthorized)
+	})
+}
+
+// Parallel requests with the same refresh token are a reuse like any other: one
+// gets a new pair at most, and the family ends up revoked. PostgreSQL runs the
+// transactions at the same time, so each of them can read the token as valid.
+func TestRefreshTokenWorksOnceInParallel(t *testing.T) {
+	t.Parallel()
+
+	const (
+		rounds   = 5
+		requests = 8
+	)
+
+	apptest.Each(t, func(t *testing.T, env *apptest.Env) {
+		// Returns errors instead of using env.Do, which must not fail the test
+		// from another goroutine.
+		refresh := func(token string) (int, auth.TokenPair, error) {
+			var pair auth.TokenPair
+
+			body := strings.NewReader(`{"refresh_token":"` + token + `"}`)
+			request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, env.URL+"/api/v1/auth/refresh", body)
+			if err != nil {
+				return 0, pair, err
+			}
+			request.Header.Set("Content-Type", "application/json")
+
+			response, err := http.DefaultClient.Do(request)
+			if err != nil {
+				return 0, pair, err
+			}
+			defer func() { _ = response.Body.Close() }()
+
+			err = json.NewDecoder(response.Body).Decode(&pair)
+			return response.StatusCode, pair, err
+		}
+
+		for round := range rounds {
+			session := env.Login(apptest.AdminUsername, apptest.AdminPassword)
+
+			var (
+				wg       sync.WaitGroup
+				start    = make(chan struct{})
+				statuses [requests]int
+				pairs    [requests]auth.TokenPair
+				failures [requests]error
+			)
+			for i := range requests {
+				wg.Go(func() {
+					<-start
+					statuses[i], pairs[i], failures[i] = refresh(session.RefreshToken)
+				})
+			}
+			close(start)
+			wg.Wait()
+
+			var issued []string
+			for i, status := range statuses {
+				switch {
+				case failures[i] != nil:
+					t.Fatalf("round %d: refresh: %v", round, failures[i])
+				case status == http.StatusOK && pairs[i].RefreshToken == "":
+					t.Fatalf("round %d: a 200 response has no refresh token", round)
+				case status == http.StatusOK:
+					issued = append(issued, pairs[i].RefreshToken)
+				case status != http.StatusUnauthorized:
+					t.Errorf("round %d: status = %d, want 200 or 401", round, status)
+				}
+			}
+			if len(issued) != 1 {
+				t.Errorf("round %d: %d of %d parallel requests got a token pair, want 1", round, len(issued), requests)
+			}
+
+			// The other requests were a reuse, so the new token is revoked too.
+			for _, token := range issued {
+				status, _, err := refresh(token)
+				if err != nil {
+					t.Fatalf("round %d: refresh with an issued token: %v", round, err)
+				}
+				if status != http.StatusUnauthorized {
+					t.Errorf("round %d: issued token: status = %d, want 401", round, status)
+				}
+			}
+		}
 	})
 }
 

@@ -52,6 +52,7 @@ func TestTasksAPI(t *testing.T) {
 | `env.Login(username, password)` | Returns the token pair of a user. |
 | `env.AdminToken()` | Returns an access token of the bootstrap administrator. |
 | `env.User(username)` | Registers a regular user and returns its identifier and an access token. |
+| `env.OpenDB()` | Opens another connection pool on the same database, to control a transaction from the test. |
 | `response.Decode(t, &v)` | Unmarshals the body. |
 | `response.Code(t)` | Returns the `code` of a problem response. |
 
