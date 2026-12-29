@@ -33,6 +33,7 @@ import (
 	"github.com/antoniopaya22/go-rest-template/v3/internal/app"
 	"github.com/antoniopaya22/go-rest-template/v3/internal/auth"
 	"github.com/antoniopaya22/go-rest-template/v3/internal/config"
+	"github.com/antoniopaya22/go-rest-template/v3/internal/platform/database"
 )
 
 // Credentials of the administrator every environment starts with.
@@ -44,6 +45,7 @@ const (
 // Env is a running application.
 type Env struct {
 	t   *testing.T
+	cfg config.Config
 	App *app.App
 	URL string
 }
@@ -144,7 +146,7 @@ func start(t *testing.T, backend string, settings ...map[string]string) *Env {
 		}
 	})
 
-	return &Env{t: t, App: application, URL: server.URL}
+	return &Env{t: t, cfg: cfg, App: application, URL: server.URL}
 }
 
 // init:postgres:begin
@@ -180,6 +182,19 @@ func postgresSchema(t *testing.T, dsn string) string {
 }
 
 // init:postgres:end
+
+// OpenDB opens another connection pool on the database of the application, for
+// tests that need to control a transaction.
+func (e *Env) OpenDB() *database.DB {
+	e.t.Helper()
+
+	db, err := database.Open(context.Background(), e.cfg.Database)
+	if err != nil {
+		e.t.Fatalf("open database: %v", err)
+	}
+	e.t.Cleanup(func() { _ = db.Close() })
+	return db
+}
 
 // Response is a recorded HTTP response.
 type Response struct {

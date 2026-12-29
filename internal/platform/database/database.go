@@ -31,6 +31,9 @@ type driver struct {
 	uniqueViolation     func(error) bool
 	foreignKeyViolation func(error) bool
 	invalidText         func(error) bool
+	// lock is the statement that locks a key until the transaction ends. Empty
+	// when the database runs one transaction at a time and needs none.
+	lock string
 	// migrator builds the goose provider for this backend.
 	migrator func(db *sql.DB) (*goose.Provider, error)
 }
@@ -123,6 +126,20 @@ func (db *DB) InTx(ctx context.Context, fn func(ctx context.Context) error) erro
 		return fmt.Errorf("commit transaction: %w", err)
 	}
 	return nil
+}
+
+// Lock waits until no other transaction holds key, and holds it until the
+// current one ends. Use it when a row lock is not enough because the rows to
+// protect may not exist yet. It must run inside InTx.
+func (db *DB) Lock(ctx context.Context, key string) error {
+	if _, ok := ctx.Value(txKey{}).(*sql.Tx); !ok {
+		return errors.New("lock: no transaction in the context")
+	}
+	if db.driver.lock == "" {
+		return nil
+	}
+	_, err := db.Exec(ctx, db.driver.lock, key)
+	return err
 }
 
 // Exec runs a statement that returns no rows and reports the affected row count.

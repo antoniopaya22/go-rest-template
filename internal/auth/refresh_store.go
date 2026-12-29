@@ -48,11 +48,20 @@ func (s *refreshStore) findByHash(ctx context.Context, hash string) (refreshToke
 	return token, nil
 }
 
-func (s *refreshStore) revoke(ctx context.Context, id int64, now time.Time) error {
-	_, err := s.db.Exec(ctx, `UPDATE refresh_tokens SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL`, now, id)
-	return err
+// lockFamily makes the changes to a family run one transaction at a time.
+// Without it, revokeFamily misses the token a parallel refresh is creating.
+func (s *refreshStore) lockFamily(ctx context.Context, familyID string) error {
+	return s.db.Lock(ctx, "refresh_tokens:"+familyID)
 }
 
+// revoke revokes a token and reports whether it was still valid. Of several
+// parallel calls for the same token, only one gets true.
+func (s *refreshStore) revoke(ctx context.Context, id int64, now time.Time) (bool, error) {
+	affected, err := s.db.Exec(ctx, `UPDATE refresh_tokens SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL`, now, id)
+	return affected == 1, err
+}
+
+// revokeFamily revokes every token of a family. Call lockFamily first.
 func (s *refreshStore) revokeFamily(ctx context.Context, familyID string, now time.Time) error {
 	_, err := s.db.Exec(ctx, `UPDATE refresh_tokens SET revoked_at = ? WHERE family_id = ? AND revoked_at IS NULL`, now, familyID)
 	return err

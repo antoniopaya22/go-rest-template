@@ -21,6 +21,8 @@ func init() {
 		foreignKeyViolation: func(err error) bool { return postgresCode(err) == "23503" },
 		// PostgreSQL text cannot hold the NUL character, which JSON allows as \u0000.
 		invalidText: func(err error) bool { return postgresCode(err) == "22021" },
+		// Two keys with the same hash only wait for each other needlessly.
+		lock: `SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`,
 		migrator: func(db *sql.DB) (*goose.Provider, error) {
 			// The advisory lock keeps replicas that start together from
 			// applying the same migration twice.

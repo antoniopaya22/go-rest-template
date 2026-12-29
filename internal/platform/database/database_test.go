@@ -138,6 +138,10 @@ func TestTransactionsAndErrorTranslation(t *testing.T) {
 		t.Fatalf("a successful transaction must commit: err = %v, rows = %d", err, count())
 	}
 
+	if err := db.Lock(ctx, "key"); err == nil {
+		t.Error("Lock must fail outside a transaction")
+	}
+
 	if err := insert(ctx, "committed"); !errs.Is(err, errs.CodeConflict) {
 		t.Errorf("duplicate key: error = %v, want conflict", err)
 	}

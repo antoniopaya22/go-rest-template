@@ -77,6 +77,10 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (TokenPair, 
 			return err
 		}
 
+		if err := s.tokens.lockFamily(ctx, stored.FamilyID); err != nil {
+			return err
+		}
+
 		if stored.RevokedAt != nil {
 			reused = true
 			return s.tokens.revokeFamily(ctx, stored.FamilyID, now)
@@ -91,8 +95,15 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (TokenPair, 
 			return errs.Wrap(errs.CodeUnauthorized, "invalid refresh token", err)
 		}
 
-		if err := s.tokens.revoke(ctx, stored.ID, now); err != nil {
+		revoked, err := s.tokens.revoke(ctx, stored.ID, now)
+		if err != nil {
 			return err
+		}
+		if !revoked {
+			// The token was read before the lock: a parallel request used it or
+			// revoked it in between.
+			reused = true
+			return s.tokens.revokeFamily(ctx, stored.FamilyID, now)
 		}
 
 		pair, err = s.issue(ctx, identity, stored.FamilyID, now)
@@ -110,14 +121,20 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (TokenPair, 
 // Logout revokes the family of a refresh token. Unknown tokens are ignored so
 // the endpoint does not reveal whether a token exists.
 func (s *Service) Logout(ctx context.Context, refreshToken string) error {
-	stored, err := s.tokens.findByHash(ctx, hashToken(refreshToken))
-	if err != nil {
-		if errs.Is(err, errs.CodeNotFound) {
-			return nil
+	return s.db.InTx(ctx, func(ctx context.Context) error {
+		stored, err := s.tokens.findByHash(ctx, hashToken(refreshToken))
+		if err != nil {
+			if errs.Is(err, errs.CodeNotFound) {
+				return nil
+			}
+			return err
 		}
-		return err
-	}
-	return s.tokens.revokeFamily(ctx, stored.FamilyID, s.now())
+
+		if err := s.tokens.lockFamily(ctx, stored.FamilyID); err != nil {
+			return err
+		}
+		return s.tokens.revokeFamily(ctx, stored.FamilyID, s.now())
+	})
 }
 
 func (s *Service) issue(ctx context.Context, identity Identity, familyID string, now time.Time) (TokenPair, error) {
