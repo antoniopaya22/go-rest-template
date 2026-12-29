@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file. From 3.0.0
 onwards it is maintained by [release-please](https://github.com/googleapis/release-please)
 from [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [3.0.5](https://github.com/antoniopaya22/go-rest-template/compare/v3.0.4...v3.0.5) (2026-12-29)
+
+
+### Bug Fixes
+
+* **auth:** revoke refresh tokens reliably under parallel requests ([#45](https://github.com/antoniopaya22/go-rest-template/issues/45)) ([f6ef6c8](https://github.com/antoniopaya22/go-rest-template/commit/f6ef6c8e0513e30f3c6895c280f94ce82223e0d3))
+
 ## [3.0.4](https://github.com/antoniopaya22/go-rest-template/compare/v3.0.3...v3.0.4) (2026-12-23)
 
 
